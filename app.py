@@ -427,7 +427,7 @@ with st.sidebar:
     st.markdown("---")
     
     # Reset Filters Button
-    if st.button("🔄 Reset All Filters", use_container_width=True):
+    if st.button("🔄 Reset All Filters", width='stretch'):
         st.rerun()
         
     # System Status Indicator Widget
@@ -475,7 +475,7 @@ if df.empty:
         </p>
     </div>
     """, unsafe_allow_html=True)
-    if st.button("🔄 Reset Filters to Default", use_container_width=True):
+    if st.button("🔄 Reset Filters to Default", width='stretch'):
         st.rerun()
     st.stop()
 
@@ -701,7 +701,7 @@ with tab1:
             yaxis=dict(showgrid=True, gridcolor='#f1f5f9', title="Revenue & Spend ($)", tickprefix="$"),
             yaxis2=dict(showgrid=False, title="Net Profit ($)", tickprefix="$")
         )
-        st.plotly_chart(fig_ts, use_container_width=True)
+        st.plotly_chart(fig_ts, width='stretch')
 
     with col_t2:
         st.markdown("""
@@ -733,7 +733,7 @@ with tab1:
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(0,0,0,0)'
         )
-        st.plotly_chart(fig_funnel, use_container_width=True)
+        st.plotly_chart(fig_funnel, width='stretch')
 
     # Row 2: Day of Week & Campaign Benchmark
     col_t3, col_t4 = st.columns(2)
@@ -786,7 +786,7 @@ with tab1:
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(0,0,0,0)'
         )
-        st.plotly_chart(fig_wk, use_container_width=True)
+        st.plotly_chart(fig_wk, width='stretch')
 
     with col_t4:
         st.markdown("""
@@ -833,7 +833,7 @@ with tab1:
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(0,0,0,0)'
         )
-        st.plotly_chart(fig_camp, use_container_width=True)
+        st.plotly_chart(fig_camp, width='stretch')
 
 # =============================================================================
 # TAB 2: PLACEMENT & CREATIVE INTELLIGENCE
@@ -897,7 +897,7 @@ with tab2:
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(0,0,0,0)'
         )
-        st.plotly_chart(fig_bubble, use_container_width=True)
+        st.plotly_chart(fig_bubble, width='stretch')
 
     with col_p2:
         st.markdown("""
@@ -934,7 +934,7 @@ with tab2:
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(0,0,0,0)'
         )
-        st.plotly_chart(fig_banner, use_container_width=True)
+        st.plotly_chart(fig_banner, width='stretch')
 
     # Row 2: User Engagement Impact & Placement Top 10 Table
     col_p3, col_p4 = st.columns(2)
@@ -987,7 +987,7 @@ with tab2:
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(0,0,0,0)'
         )
-        st.plotly_chart(fig_eng, use_container_width=True)
+        st.plotly_chart(fig_eng, width='stretch')
 
     with col_p4:
         st.markdown("""
@@ -1020,7 +1020,7 @@ with tab2:
                 'cvr': '{:.2f}%'
             }).background_gradient(subset=['revenue'], cmap='Blues')
               .background_gradient(subset=['roas'], cmap='YlGn'),
-            use_container_width=True,
+            width='stretch',
             height=280
         )
 
@@ -1073,7 +1073,7 @@ with tab3:
         }).background_gradient(subset=['roas'], cmap='Greens')
           .background_gradient(subset=['revenue'], cmap='Blues')
           .background_gradient(subset=['net_profit'], cmap='YlGn'),
-        use_container_width=True,
+        width='stretch',
         height=380
     )
     
@@ -1121,7 +1121,7 @@ with tab4:
         with c_m2:
             if eval_df is not None:
                 st.markdown("**Hold-out & Cross-Validation Benchmark:**")
-                st.dataframe(eval_df.style.format({'MAE': '{:.4f}', 'RMSE': '{:.4f}', 'R2': '{:.4f}', 'CV_R2': '{:.4f}'}), use_container_width=True)
+                st.dataframe(eval_df.style.format({'MAE': '{:.4f}', 'RMSE': '{:.4f}', 'R2': '{:.4f}', 'CV_R2': '{:.4f}'}), width='stretch')
             else:
                 st.markdown("""
                 **Leakage Prevention Note:**
@@ -1252,7 +1252,7 @@ with tab4:
                 f"{(pred_margin - (base_profit/base_rev*100 if base_rev>0 else 0)):+.1f}%"
             ]
         }
-        st.dataframe(pd.DataFrame(comp_data), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(comp_data), hide_index=True, width='stretch')
 
         # Budget Scaling Sensitivity Curve
         st.markdown("##### 📈 Budget Scaling Sensitivity Curve")
@@ -1309,7 +1309,7 @@ with tab4:
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(0,0,0,0)'
         )
-        st.plotly_chart(fig_curve, use_container_width=True)
+        st.plotly_chart(fig_curve, width='stretch')
 
 # =============================================================================
 # TAB 5: STRATEGIC DIAGNOSTICS & CAMPAIGN QUERY ASSISTANT
@@ -1451,3 +1451,5 @@ st.markdown(f"""
     </div>
 </div>
 """, unsafe_allow_html=True)
+
+#python -m streamlit run app.py
