@@ -21,3 +21,6 @@ Thumbs.db
 
 # Secrets
 .env
+
+# Streamlit secrets
+.streamlit/secrets.toml
