@@ -8,261 +8,22 @@
 """
 
 import os
-import sys
-import warnings
 import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-import joblib
 
-warnings.filterwarnings('ignore')
 
 # -----------------------------------------------------------------------------
 # 1. PAGE CONFIGURATION & METADATA
 # -----------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Digital Marketing Campaign Analysis | Revenue Intelligence",
-    page_icon="📈",
+    page_title="Campaign Performance",
+    page_icon="\U0001F4CA",
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
-# -----------------------------------------------------------------------------
-# 2. DESIGN SYSTEM & EXECUTIVE STYLING
-# -----------------------------------------------------------------------------
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
-
-    /* Global Typography */
-    html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    
-    .stApp {
-        background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-    }
-
-    /* Executive Top Navigation Header */
-    .executive-header {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f2b48 100%);
-        padding: 24px 32px;
-        border-radius: 16px;
-        color: #ffffff;
-        margin-bottom: 22px;
-        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-    .header-title-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-    .header-title {
-        font-size: 24px;
-        font-weight: 800;
-        letter-spacing: -0.5px;
-        background: linear-gradient(90deg, #ffffff 0%, #93c5fd 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin: 0;
-    }
-    .header-subtext {
-        color: #94a3b8;
-        font-size: 13px;
-        font-weight: 400;
-        margin: 0;
-    }
-    .header-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(59, 130, 246, 0.18);
-        border: 1px solid rgba(147, 197, 253, 0.3);
-        color: #bfdbfe;
-        font-size: 11.5px;
-        font-weight: 600;
-        padding: 4px 12px;
-        border-radius: 9999px;
-        letter-spacing: 0.3px;
-    }
-
-    /* Executive KPI Scorecards */
-    .kpi-card {
-        background: #ffffff;
-        border-radius: 14px;
-        padding: 18px 20px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-        position: relative;
-        overflow: hidden;
-        margin-bottom: 12px;
-    }
-    .kpi-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 18px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
-        border-color: #cbd5e1;
-    }
-    .kpi-accent-bar {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 4px;
-    }
-    .accent-blue { background: linear-gradient(90deg, #2563eb, #60a5fa); }
-    .accent-green { background: linear-gradient(90deg, #059669, #34d399); }
-    .accent-purple { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
-    .accent-amber { background: linear-gradient(90deg, #d97706, #fbbf24); }
-    .accent-cyan { background: linear-gradient(90deg, #0891b2, #38bdf8); }
-    .accent-rose { background: linear-gradient(90deg, #e11d48, #fb7185); }
-    .accent-indigo { background: linear-gradient(90deg, #4f46e5, #818cf8); }
-    .accent-emerald { background: linear-gradient(90deg, #047857, #10b981); }
-
-    .kpi-label {
-        font-size: 11.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: #64748b;
-        margin-bottom: 6px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-    .kpi-value {
-        font-size: 23px;
-        font-weight: 800;
-        color: #0f172a;
-        letter-spacing: -0.5px;
-        margin-bottom: 4px;
-        font-variant-numeric: tabular-nums;
-    }
-    .kpi-subtext {
-        font-size: 11.5px;
-        font-weight: 600;
-        color: #64748b;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-    }
-    .subtext-pos { color: #059669; }
-    .subtext-neg { color: #dc2626; }
-    .subtext-neutral { color: #475569; }
-
-    /* Glass Cards */
-    .glass-card {
-        background: #ffffff;
-        border-radius: 14px;
-        padding: 20px 22px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
-        margin-bottom: 18px;
-    }
-    .card-title {
-        font-size: 15.5px;
-        font-weight: 700;
-        color: #1e293b;
-        margin-bottom: 4px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-    .card-subtitle {
-        font-size: 12.5px;
-        color: #64748b;
-        margin-bottom: 14px;
-    }
-
-    /* Tabs */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background-color: #e2e8f0;
-        padding: 6px;
-        border-radius: 12px;
-        margin-bottom: 18px;
-    }
-    .stTabs [data-baseweb="tab"] {
-        height: 40px;
-        background-color: transparent;
-        border-radius: 8px;
-        color: #475569;
-        font-weight: 600;
-        font-size: 13px;
-        border: none !important;
-        padding: 0 16px;
-        transition: all 0.2s ease;
-    }
-    .stTabs [aria-selected="true"] {
-        background-color: #ffffff !important;
-        color: #0f172a !important;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
-        font-weight: 700 !important;
-    }
-
-    /* Strategic Diagnostic Callout Boxes */
-    .diagnostic-box {
-        padding: 16px 18px;
-        border-radius: 10px;
-        margin-bottom: 14px;
-        border: 1px solid #e2e8f0;
-        border-left-width: 4px;
-    }
-    .diagnostic-title {
-        font-weight: 700;
-        font-size: 13.5px;
-        margin-bottom: 4px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .diagnostic-text {
-        font-size: 12.5px;
-        color: #334155;
-        line-height: 1.5;
-        margin: 0;
-    }
-
-    /* Fallback / Warning Notice */
-    .fallback-banner {
-        background: #fffbeb;
-        border: 1px solid #fde68a;
-        border-left: 4px solid #f59e0b;
-        padding: 12px 16px;
-        border-radius: 8px;
-        font-size: 12.5px;
-        color: #92400e;
-        margin-bottom: 14px;
-    }
-
-    /* Sidebar Customization */
-    section[data-testid="stSidebar"] {
-        background-color: #0f172a;
-        color: #f8fafc;
-        border-right: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    section[data-testid="stSidebar"] .stMarkdown h1, 
-    section[data-testid="stSidebar"] .stMarkdown h2, 
-    section[data-testid="stSidebar"] .stMarkdown h3 {
-        color: #f1f5f9 !important;
-    }
-    section[data-testid="stSidebar"] .stMarkdown p, 
-    section[data-testid="stSidebar"] label {
-        color: #cbd5e1 !important;
-        font-weight: 500;
-        font-size: 12.5px;
-    }
-</style>
-""", unsafe_allow_html=True)
 
 # -----------------------------------------------------------------------------
 # 3. DATA ENGINE & PREPROCESSING
@@ -331,1125 +92,304 @@ def load_and_preprocess_data():
     
     return df
 
-@st.cache_resource(show_spinner=False)
-def load_ml_model():
-    """
-    Load serialized production ML regression pipeline.
-    """
-    model_paths = [
-        os.path.join(BASE_DIR, "best_advertising_model.pkl"),
-        "best_advertising_model.pkl"
-    ]
-    for p in model_paths:
-        if os.path.exists(p):
-            try:
-                model = joblib.load(p)
-                return model
-            except Exception:
-                pass
-    return None
-
-def get_model_metadata(model):
-    """
-    Extract human-readable metadata from scikit-learn pipeline.
-    """
-    if model is None:
-        return {"name": "Unavailable", "type": "None"}
-    try:
-        estimator = model.named_steps['model']
-        class_name = estimator.__class__.__name__
-        if 'LGBM' in class_name:
-            return {"name": "LightGBM Regressor", "type": "Gradient Boosted Trees"}
-        elif 'RandomForest' in class_name:
-            return {"name": "Random Forest Regressor", "type": "Ensemble Trees"}
-        elif 'XGB' in class_name:
-            return {"name": "XGBoost Regressor", "type": "Gradient Boosted Trees"}
-        elif 'SVR' in class_name:
-            return {"name": "Support Vector Regressor", "type": "Kernel SVR"}
-        else:
-            return {"name": class_name, "type": "Regression Model"}
-    except Exception:
-        return {"name": "Trained Regressor Pipeline", "type": "Pipeline"}
 
 # Load resources
 raw_df = load_and_preprocess_data()
-ml_pipeline = load_ml_model()
-model_meta = get_model_metadata(ml_pipeline)
 
 if raw_df is None:
-    st.error("⚠️ Dataset `online_advertising_performance_data.csv` was not found in the application directory. Please ensure it is present.")
+    st.error("The campaign data file was not found beside app.py.")
     st.stop()
 
-# -----------------------------------------------------------------------------
-# 4. SIDEBAR GLOBAL FILTERS & SYSTEM HEALTH
-# -----------------------------------------------------------------------------
+# Load the trained model when its saved estimator dependencies are available.
+@st.cache_resource(show_spinner=False)
+def load_forecast_model():
+    model_path = os.path.join(BASE_DIR, "best_advertising_model.pkl")
+    if not os.path.exists(model_path):
+        return None
+    try:
+        import joblib
+        return joblib.load(model_path)
+    except Exception:
+        return None
+
+model = load_forecast_model()
+
+st.markdown("""
+<style>
+:root { --ink:#14243a; --muted:#66768a; --line:#e5ebf2; --blue:#2563eb; --teal:#0d9488; }
+html, body, [class*="css"] { font-family:Inter,'Segoe UI',sans-serif; }
+.stApp { background:linear-gradient(145deg,#f4f7fb 0%,#f8fafc 48%,#f2f7fb 100%); color:var(--ink); }
+.block-container { max-width:1480px; padding-top:1.35rem; padding-bottom:2.5rem; }
+[data-testid="stSidebar"] { background:#101d31; }
+[data-testid="stSidebar"] * { color:#e8eef7; }
+[data-testid="stSidebar"] [data-baseweb="select"] > div { background:#1b2a40; border-color:#34445b; }
+[data-testid="stSidebar"] hr { border-color:#34445b; }
+[data-testid="stMetric"] { background:#fff; border:1px solid var(--line); border-radius:15px; padding:18px 20px; box-shadow:0 7px 24px rgba(20,36,58,.045); }
+[data-testid="stMetricLabel"] { color:#64748b; font-size:.82rem; font-weight:600; }
+[data-testid="stMetricValue"] { color:var(--ink); font-family:Inter,'Segoe UI',sans-serif; font-size:1.75rem; }
+[data-testid="stTabs"] [role="tablist"] { gap:8px; border-bottom:1px solid #dbe4ee; }
+[data-testid="stTabs"] button[role="tab"] { border-radius:10px 10px 0 0; padding:12px 18px; font-weight:600; }
+[data-testid="stTabs"] button[aria-selected="true"] { color:var(--blue); border-bottom:3px solid var(--blue); }
+.hero { background:linear-gradient(115deg,#111e33 0%,#183252 55%,#155e75 100%); border-radius:20px; padding:27px 32px; margin:0 0 20px; color:white; box-shadow:0 14px 35px rgba(15,35,62,.14); position:relative; overflow:hidden; }
+.hero:after { content:''; position:absolute; width:360px; height:360px; border:1px solid rgba(255,255,255,.11); border-radius:50%; right:-100px; top:-225px; box-shadow:0 0 0 32px rgba(255,255,255,.025),0 0 0 68px rgba(255,255,255,.02); }
+.hero h1 { margin:0; color:#fff; font:700 1.8rem Inter,'Segoe UI',sans-serif; letter-spacing:-.04em; }
+.hero p { color:#bfccdc; margin:.45rem 0 0; font-size:.96rem; }
+.eyebrow { color:#7dd3fc; font-size:.72rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; margin-bottom:8px; }
+.section-head { font:600 1.15rem Inter,'Segoe UI',sans-serif; color:var(--ink); margin:1.15rem 0 .2rem; }
+.section-note { color:var(--muted); font-size:.86rem; margin:0 0 .8rem; }
+.insight { background:#fff; border:1px solid var(--line); border-left:4px solid var(--teal); border-radius:12px; padding:14px 17px; color:#334155; }
+.insight strong { color:var(--ink); }
+.pill { display:inline-block; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18); color:#e6f4ff; border-radius:999px; padding:5px 10px; font-size:.75rem; margin:13px 7px 0 0; }
+div[data-testid="stPlotlyChart"] { background:#fff; border:1px solid var(--line); border-radius:14px; padding:8px; box-shadow:0 6px 24px rgba(20,36,58,.035); }
+@media (max-width:750px) { .hero { padding:22px; } .hero h1 { font-size:1.45rem; } }
+</style>
+""", unsafe_allow_html=True)
+
+months = sorted(raw_df['month'].dropna().unique().tolist(), key=lambda m: int(raw_df.loc[raw_df['month'] == m, 'month_num'].iloc[0]))
+campaigns = sorted(raw_df['campaign_number'].dropna().unique().tolist())
+engagements = sorted(raw_df['user_engagement'].dropna().unique().tolist())
+
 with st.sidebar:
-    st.markdown("""
-    <div style="text-align: center; padding: 10px 0 16px 0;">
-        <div style="font-size: 26px;">📈</div>
-        <div style="font-size: 16px; font-weight: 800; color: #ffffff; letter-spacing: -0.3px;">CAMPAIGN INTELLIGENCE</div>
-        <div style="font-size: 10.5px; color: #94a3b8; text-transform: uppercase; font-weight: 600; letter-spacing: 1px;">Ad Operations & Revenue BI</div>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    st.markdown("### 🎛️ Global Data Slicers")
-    
-    # Month Filter
-    all_months = sorted(list(raw_df['month'].unique()))
-    selected_months = st.multiselect("Timeframe (Month)", all_months, default=all_months)
-    if not selected_months:
-        selected_months = all_months
-        
-    # Campaign Filter
-    all_camps = sorted(list(raw_df['campaign_number'].unique()))
-    selected_camps = st.multiselect("Campaign ID", all_camps, default=all_camps)
-    if not selected_camps:
-        selected_camps = all_camps
-
-    # Creative Dimension Filter
-    all_banners = sorted(list(raw_df['banner'].unique()))
-    selected_banners = st.multiselect("Creative Dimension (Banner)", all_banners, default=all_banners)
-    if not selected_banners:
-        selected_banners = all_banners
-
-    # Engagement Tier Filter
-    all_engagements = sorted(list(raw_df['user_engagement'].unique()))
-    selected_engagements = st.multiselect("Audience Engagement Tier", all_engagements, default=all_engagements)
-    if not selected_engagements:
-        selected_engagements = all_engagements
-
-    # Placement Filter
-    all_placements = sorted(list(raw_df['placement'].unique()))
-    selected_placements = st.multiselect("Publisher Placement Slot", all_placements, default=all_placements)
-    if not selected_placements:
-        selected_placements = all_placements
-
+    st.markdown("### CAMPAIGN INTELLIGENCE")
+    st.caption("Analysis workspace")
     st.markdown("---")
-    
-    # Reset Filters Button
-    if st.button("🔄 Reset All Filters", width='stretch'):
-        st.rerun()
-        
-    # System Status Indicator Widget
-    st.markdown("### 🛡️ System & Pipeline Health")
-    st.markdown(f"""
-    <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(255,255,255,0.08); padding: 12px; border-radius: 10px; font-size: 12px;">
-        <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
-            <span style="color:#94a3b8;">Pipeline Status:</span>
-            <span style="color:#34d399; font-weight:700;">● Active</span>
-        </div>
-        <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
-            <span style="color:#94a3b8;">Total Records:</span>
-            <span style="color:#f8fafc; font-weight:600;">{len(raw_df):,}</span>
-        </div>
-        <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
-            <span style="color:#94a3b8;">ML Architecture:</span>
-            <span style="color:{'#38bdf8' if ml_pipeline else '#fb7185'}; font-weight:600;">{model_meta['name']}</span>
-        </div>
-        <div style="display:flex; justify-content:space-between;">
-            <span style="color:#94a3b8;">Prediction Target:</span>
-            <span style="color:#a5b4fc; font-weight:600;">Revenue ($)</span>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown("#### Report filters")
+    selected_month = st.selectbox("Reporting period", ["All months"] + months)
+    selected_campaign = st.selectbox("Campaign", ["All campaigns"] + campaigns)
+    selected_engagement = st.selectbox("Audience segment", ["All segments"] + engagements)
+    st.markdown("---")
+    st.caption(f"{len(raw_df):,} campaign records available")
+    st.caption("Data source: campaign performance history")
 
-# -----------------------------------------------------------------------------
-# 5. FILTER APPLICATION & EMPTY-STATE RECOVERY
-# -----------------------------------------------------------------------------
-df = raw_df[
-    (raw_df['month'].isin(selected_months)) &
-    (raw_df['campaign_number'].isin(selected_camps)) &
-    (raw_df['banner'].isin(selected_banners)) &
-    (raw_df['user_engagement'].isin(selected_engagements)) &
-    (raw_df['placement'].isin(selected_placements))
-].copy()
+filters = pd.Series(True, index=raw_df.index)
+if selected_month != "All months":
+    filters &= raw_df['month'] == selected_month
+if selected_campaign != "All campaigns":
+    filters &= raw_df['campaign_number'] == selected_campaign
+if selected_engagement != "All segments":
+    filters &= raw_df['user_engagement'] == selected_engagement
+df = raw_df.loc[filters].copy()
 
 if df.empty:
-    st.markdown("""
-    <div class="glass-card" style="text-align: center; padding: 40px 20px;">
-        <div style="font-size: 36px; margin-bottom: 12px;">🔍</div>
-        <h3 style="color: #0f172a; margin-bottom: 8px;">No Data Matches Current Filter Criteria</h3>
-        <p style="color: #64748b; font-size: 14px; max-width: 500px; margin: 0 auto 20px auto;">
-            The active combination of month, campaign, creative format, and placement filters returned 0 records.
-            Please broaden your filter selection in the sidebar or reset all filters.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-    if st.button("🔄 Reset Filters to Default", width='stretch'):
-        st.rerun()
+    st.info("No records match these filters. Choose a broader period or segment.")
     st.stop()
 
-# -----------------------------------------------------------------------------
-# 6. EXECUTIVE HEADER BANNER
-# -----------------------------------------------------------------------------
+revenue = float(df['revenue'].sum())
+spend = float(df['cost'].sum())
+profit = revenue - spend
+roas = revenue / spend if spend else 0.0
+conversions = float(df['post_click_conversions'].sum())
+cpa = spend / conversions if conversions else 0.0
+margin = profit / revenue * 100 if revenue else 0.0
+displays_total = float(df['displays'].sum())
+clicks_total = float(df['clicks'].sum())
+ctr = clicks_total / displays_total * 100 if displays_total else 0.0
+cvr = conversions / clicks_total * 100 if clicks_total else 0.0
+campaign_snapshot = df.groupby('campaign_number').agg(revenue=('revenue', 'sum'), spend=('cost', 'sum'))
+campaign_snapshot['roas'] = np.where(campaign_snapshot['spend'] > 0, campaign_snapshot['revenue'] / campaign_snapshot['spend'], 0.0)
+best_campaign = campaign_snapshot['roas'].idxmax()
+lowest_campaign = campaign_snapshot['roas'].idxmin()
+active_period = selected_month if selected_month != "All months" else f"{len(months)} months"
+active_campaign = selected_campaign if selected_campaign != "All campaigns" else f"{len(campaigns)} campaigns"
+
 st.markdown(f"""
-<div class="executive-header">
-    <div class="header-title-row">
-        <div style="display: flex; align-items: center; gap: 16px;">
-            <div style="background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.45); border: 1px solid rgba(255, 255, 255, 0.25); flex-shrink: 0;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="20" x2="18" y2="10"></line>
-                    <line x1="12" y1="20" x2="12" y2="4"></line>
-                    <line x1="6" y1="20" x2="6" y2="14"></line>
-                    <path d="M3 20h18"></path>
-                    <path d="M4 10l6-6 4 4 6-6"></path>
-                </svg>
-            </div>
-            <div>
-                <h1 class="header-title">Digital Marketing Campaign Analysis & Revenue Intelligence</h1>
-                <p class="header-subtext">Multi-Channel Ad Operations, Financial Unit Economics & Machine Learning Forecasting</p>
-            </div>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <span class="header-badge">🟢 Operational</span>
-            <span class="header-badge" style="background: rgba(16, 185, 129, 0.18); border-color: rgba(52, 211, 153, 0.3); color: #a7f3d0;">📊 Records: {len(df):,} / {len(raw_df):,}</span>
-            <span class="header-badge" style="background: rgba(168, 85, 247, 0.18); border-color: rgba(216, 180, 254, 0.3); color: #e9d5ff;">🎯 Model: {model_meta['name']}</span>
-        </div>
-    </div>
+<div class="hero">
+  <div class="eyebrow">MARKETING PERFORMANCE SUITE</div>
+  <h1>Campaign intelligence, made actionable.</h1>
+  <p>See where revenue comes from, compare channel efficiency, and plan your next budget with more confidence.</p>
+  <span class="pill">{active_period}</span><span class="pill">{active_campaign}</span><span class="pill">{len(df):,} records analyzed</span>
 </div>
 """, unsafe_allow_html=True)
 
-# -----------------------------------------------------------------------------
-# 7. EXECUTIVE KPI SCORECARDS (AGGREGATE RATIOS STRICTLY CALCULATED)
-# -----------------------------------------------------------------------------
-# Aggregate Totals (Numerators & Denominators)
-total_rev = float(df['revenue'].sum())
-total_cost = float(df['cost'].sum())
-net_profit = total_rev - total_cost
-portfolio_roas = total_rev / total_cost if total_cost > 0 else 0.0
-portfolio_roi = ((total_rev - total_cost) / total_cost * 100) if total_cost > 0 else 0.0
-profit_margin = (net_profit / total_rev * 100) if total_rev > 0 else 0.0
-
-total_displays = float(df['displays'].sum())
-total_clicks = float(df['clicks'].sum())
-total_conv = float(df['post_click_conversions'].sum())
-
-portfolio_ctr = (total_clicks / total_displays * 100) if total_displays > 0 else 0.0
-portfolio_cpc = total_cost / total_clicks if total_clicks > 0 else 0.0
-portfolio_cpm = (total_cost / total_displays * 1000) if total_displays > 0 else 0.0
-portfolio_cvr = (total_conv / total_clicks * 100) if total_clicks > 0 else 0.0
-portfolio_cpa = total_cost / total_conv if total_conv > 0 else 0.0
-
-# Row 1: Core Financial Outcomes
+st.markdown('<div class="section-head">Executive snapshot</div>', unsafe_allow_html=True)
+st.markdown('<div class="section-note">A concise read on revenue, media cost, and return for your current selection.</div>', unsafe_allow_html=True)
 k1, k2, k3, k4 = st.columns(4)
-with k1:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-accent-bar accent-blue"></div>
-        <div class="kpi-label">Total Attributed Revenue <span>💵</span></div>
-        <div class="kpi-value">${total_rev:,.2f}</div>
-        <div class="kpi-subtext subtext-pos">▲ Gross Media Return</div>
-    </div>
-    """, unsafe_allow_html=True)
+k1.metric("Attributed revenue", f"${revenue:,.0f}")
+k2.metric("Advertising spend", f"${spend:,.0f}")
+k3.metric("Profit after ad spend", f"${profit:,.0f}", help="Revenue minus advertising spend; the margin is shown below.")
+k4.metric("Return on ad spend", f"${roas:.2f}", help="Revenue generated for each $1 of advertising spend.")
 
-with k2:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-accent-bar accent-rose"></div>
-        <div class="kpi-label">Total Media Ad Spend <span>💳</span></div>
-        <div class="kpi-value">${total_cost:,.2f}</div>
-        <div class="kpi-subtext subtext-neutral">Gross Advertising Budget</div>
-    </div>
-    """, unsafe_allow_html=True)
+with st.expander("How to explain these numbers", expanded=False):
+    explain_a, explain_b, explain_c = st.columns(3)
+    explain_a.markdown("**Revenue**\n\nAttributed sales value in the selected records.\n\n**ROAS**\n\nRevenue divided by ad spend. $1.00 is media break-even; ROAS is not net profit.")
+    explain_b.markdown("**Profit after ad spend**\n\nRevenue minus advertising cost. Other operating costs are not included.\n\n**Margin**\n\nProfit after ad spend divided by revenue.")
+    explain_c.markdown("**CTR**\n\nClicks divided by ad displays.\n\n**CVR / CPA**\n\nConversions divided by clicks / ad spend divided by conversions.")
 
-with k3:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-accent-bar accent-green"></div>
-        <div class="kpi-label">Net Operating Profit <span>📈</span></div>
-        <div class="kpi-value">${net_profit:,.2f}</div>
-        <div class="kpi-subtext {'subtext-pos' if net_profit >= 0 else 'subtext-neg'}">Margin: {profit_margin:.1f}%</div>
-    </div>
-    """, unsafe_allow_html=True)
+if roas >= 1:
+    st.markdown(f'<div class="insight"><strong>Portfolio signal:</strong> Your selection generated ${roas:.2f} in revenue per $1 of ad spend. This is above the $1.00 revenue break-even point for media spend alone.</div>', unsafe_allow_html=True)
+else:
+    st.markdown(f'<div class="insight" style="border-left-color:#d97706"><strong>Portfolio signal:</strong> Revenue was ${roas:.2f} per $1 spent, below the $1.00 media break-even point. Review the campaign and placement results before increasing budget.</div>', unsafe_allow_html=True)
 
-with k4:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-accent-bar accent-purple"></div>
-        <div class="kpi-label">Portfolio ROAS (Multiplier) <span>🎯</span></div>
-        <div class="kpi-value">{portfolio_roas:.2f}x</div>
-        <div class="kpi-subtext {'subtext-pos' if portfolio_roas >= 1.0 else 'subtext-neg'}">Net ROI: {portfolio_roi:+.1f}%</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-# Row 2: Operational & Conversion Efficiency
-k5, k6, k7, k8 = st.columns(4)
-with k5:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-accent-bar accent-amber"></div>
-        <div class="kpi-label">Total Conversions <span>🏆</span></div>
-        <div class="kpi-value">{total_conv:,.0f}</div>
-        <div class="kpi-subtext subtext-neutral">From {total_clicks:,.0f} Total Clicks</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-with k6:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-accent-bar accent-cyan"></div>
-        <div class="kpi-label">Conversion Rate (CVR) <span>⚡</span></div>
-        <div class="kpi-value">{portfolio_cvr:.2f}%</div>
-        <div class="kpi-subtext subtext-neutral">Conversions / Total Clicks</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-with k7:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-accent-bar accent-indigo"></div>
-        <div class="kpi-label">Avg. Cost Per Click (CPC) <span>💲</span></div>
-        <div class="kpi-value">${portfolio_cpc:.2f}</div>
-        <div class="kpi-subtext subtext-neutral">Portfolio CTR: {portfolio_ctr:.2f}%</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-with k8:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-accent-bar accent-emerald"></div>
-        <div class="kpi-label">Cost Per Acquisition (CPA) <span>🎯</span></div>
-        <div class="kpi-value">${portfolio_cpa:.2f}</div>
-        <div class="kpi-subtext subtext-neutral">Media Spend / Conversion</div>
-    </div>
-    """, unsafe_allow_html=True)
+if best_campaign == lowest_campaign:
+    takeaway = f"{best_campaign} is the selected campaign, with an observed return of ${campaign_snapshot.loc[best_campaign, 'roas']:.2f} per $1."
+else:
+    takeaway = f"{best_campaign} has the strongest observed return at ${campaign_snapshot.loc[best_campaign, 'roas']:.2f} per $1; {lowest_campaign} is lowest at ${campaign_snapshot.loc[lowest_campaign, 'roas']:.2f}. Compare spend and volume before moving budget; smaller segments can look unusually strong."
+st.markdown(f'<div class="insight" style="margin-top:10px;border-left-color:#2563eb"><strong>Campaign takeaway:</strong> {takeaway}</div>', unsafe_allow_html=True)
 
 st.markdown("<br>", unsafe_allow_html=True)
-
-# -----------------------------------------------------------------------------
-# 8. MULTI-TAB EXECUTIVE ANALYTICS
-# -----------------------------------------------------------------------------
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "📈 Performance Overview & Funnel",
-    "🎯 Placement & Creative Intelligence",
-    "💎 Financial Ledger & Unit Economics",
-    "🤖 Machine Learning Forecast & What-If",
-    "💡 Strategic Diagnostics & Insights"
+overview_tab, channel_tab, campaign_tab, planner_tab = st.tabs([
+    "Performance overview", "Channel & audience", "Campaign comparison", "Budget planner"
 ])
 
-# =============================================================================
-# TAB 1: PERFORMANCE OVERVIEW & CONVERSION FUNNEL
-# =============================================================================
-with tab1:
-    col_t1, col_t2 = st.columns([7, 5])
-    
-    with col_t1:
-        st.markdown("""
-        <div class="glass-card">
-            <div class="card-title">📊 Daily Revenue vs. Media Spend Tracking</div>
-            <div class="card-subtitle">Continuous time-series tracking of daily gross revenue against marketing budget spend and net profit</div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        # Aggregate daily
-        daily_df = df.groupby('date').agg({
-            'revenue': 'sum',
-            'cost': 'sum',
-            'net_profit': 'sum',
-            'clicks': 'sum',
-            'displays': 'sum'
-        }).reset_index().sort_values('date')
-        
-        fig_ts = make_subplots(specs=[[{"secondary_y": True}]])
-        
-        fig_ts.add_trace(
-            go.Scatter(
-                x=daily_df['date'],
-                y=daily_df['revenue'],
-                name="Gross Revenue ($)",
-                mode='lines+markers',
-                line=dict(color='#2563eb', width=2.8),
-                marker=dict(size=5, color='#2563eb'),
-                fill='tozeroy',
-                fillcolor='rgba(37, 99, 235, 0.08)'
-            ),
-            secondary_y=False
-        )
-        
-        fig_ts.add_trace(
-            go.Scatter(
-                x=daily_df['date'],
-                y=daily_df['cost'],
-                name="Media Spend ($)",
-                mode='lines+markers',
-                line=dict(color='#f43f5e', width=2.2, dash='dot'),
-                marker=dict(size=4, color='#f43f5e')
-            ),
-            secondary_y=False
-        )
-        
-        fig_ts.add_trace(
-            go.Bar(
-                x=daily_df['date'],
-                y=daily_df['net_profit'],
-                name="Net Profit ($)",
-                marker_color='rgba(16, 185, 129, 0.5)',
-                marker_line=dict(color='#059669', width=1)
-            ),
-            secondary_y=True
-        )
-        
-        fig_ts.update_layout(
-            template="plotly_white",
-            height=390,
-            margin=dict(l=20, r=20, t=20, b=20),
-            hovermode="x unified",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            plot_bgcolor='rgba(248, 250, 252, 0.5)',
-            paper_bgcolor='rgba(0,0,0,0)',
-            xaxis=dict(showgrid=True, gridcolor='#f1f5f9', title="Date"),
-            yaxis=dict(showgrid=True, gridcolor='#f1f5f9', title="Revenue & Spend ($)", tickprefix="$"),
-            yaxis2=dict(showgrid=False, title="Net Profit ($)", tickprefix="$")
-        )
-        st.plotly_chart(fig_ts, width='stretch')
 
-    with col_t2:
-        st.markdown("""
-        <div class="glass-card">
-            <div class="card-title">🌪️ Marketing Conversion Funnel</div>
-            <div class="card-subtitle">Audience progression from Ad Impressions to Clicks and Sales Conversions</div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        funnel_stages = ["Displays (Impressions)", "Clicks (Engagements)", "Conversions (Sales)"]
-        funnel_values = [total_displays, total_clicks, total_conv]
-        
-        fig_funnel = go.Figure(go.Funnel(
-            y=funnel_stages,
-            x=funnel_values,
-            textinfo="value+percent initial",
-            texttemplate="<b>%{label}</b><br>%{value:,.0f} (%{percentInitial:.2%})",
-            marker=dict(
-                color=["#3b82f6", "#8b5cf6", "#10b981"],
-                line=dict(width=1, color="#ffffff")
-            ),
-            connector=dict(line=dict(color="#cbd5e1", width=1.5, dash="dot"))
-        ))
-        
-        fig_funnel.update_layout(
-            template="plotly_white",
-            height=390,
-            margin=dict(l=20, r=20, t=20, b=20),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)'
-        )
-        st.plotly_chart(fig_funnel, width='stretch')
+plot_layout = dict(template="plotly_white", font=dict(family="Inter, Segoe UI, sans-serif", color="#334155"), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=12, r=12, t=24, b=12), hoverlabel=dict(bgcolor="#12223a", font_color="white"))
 
-    # Row 2: Day of Week & Campaign Benchmark
-    col_t3, col_t4 = st.columns(2)
-    
-    with col_t3:
-        st.markdown("""
-        <div class="glass-card">
-            <div class="card-title">📅 Day of Week Revenue & ROAS Efficiency</div>
-            <div class="card-subtitle">Aggregated revenue and return multiplier by day of week (ROAS = Total Revenue / Total Cost)</div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        weekday_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-        weekday_df = df.groupby('weekday').agg({
-            'revenue': 'sum',
-            'cost': 'sum',
-            'clicks': 'sum',
-            'post_click_conversions': 'sum'
-        }).reindex(weekday_order).reset_index()
-        
-        weekday_df['roas'] = np.where(weekday_df['cost'] > 0, weekday_df['revenue'] / weekday_df['cost'], 0.0)
-        weekday_df['cvr'] = np.where(weekday_df['clicks'] > 0, (weekday_df['post_click_conversions'] / weekday_df['clicks']) * 100, 0.0)
-        
-        fig_wk = go.Figure()
-        fig_wk.add_trace(go.Bar(
-            x=weekday_df['weekday'],
-            y=weekday_df['revenue'],
-            name="Revenue ($)",
-            marker_color='#2563eb',
-            text=weekday_df['revenue'].apply(lambda x: f"${x:,.0f}"),
-            textposition='auto'
-        ))
-        fig_wk.add_trace(go.Scatter(
-            x=weekday_df['weekday'],
-            y=weekday_df['roas'],
-            name="ROAS (Multiplier)",
-            yaxis="y2",
-            mode="lines+markers",
-            line=dict(color="#f59e0b", width=3),
-            marker=dict(size=8, color="#d97706")
-        ))
-        
-        fig_wk.update_layout(
-            template="plotly_white",
-            height=340,
-            margin=dict(l=20, r=20, t=20, b=20),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            yaxis=dict(title="Revenue ($)", tickprefix="$", showgrid=True, gridcolor="#f1f5f9"),
-            yaxis2=dict(title="ROAS (x)", overlaying="y", side="right", ticksuffix="x", showgrid=False),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)'
-        )
-        st.plotly_chart(fig_wk, width='stretch')
+with overview_tab:
+    left, right = st.columns([1.65, 1])
+    with left:
+        st.markdown('<div class="section-head">Revenue & spend trend</div><div class="section-note">Daily movement across the selected reporting period. The source data does not include a calendar year.</div>', unsafe_allow_html=True)
+        daily = df.groupby('date', as_index=False).agg(Revenue=('revenue', 'sum'), Spend=('cost', 'sum')).sort_values('date')
+        daily['Period'] = daily['date'].dt.strftime('%b %d')
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=daily['Period'], y=daily['Revenue'], name="Revenue", mode="lines", line=dict(color="#2563eb", width=3), fill="tozeroy", fillcolor="rgba(37,99,235,.08)"))
+        fig.add_trace(go.Scatter(x=daily['Period'], y=daily['Spend'], name="Ad spend", mode="lines", line=dict(color="#f59e0b", width=2.5, dash="dot")))
+        fig.update_layout(**plot_layout, height=345, legend=dict(orientation="h", y=1.12), xaxis_title=None, yaxis_title="Amount ($)")
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    with right:
+        st.markdown('<div class="section-head">Return profile</div><div class="section-note">Revenue and spend relationship.</div>', unsafe_allow_html=True)
+        gauge = go.Figure(go.Indicator(mode="gauge+number", value=roas, number={"prefix":"$", "suffix":" / $1"}, title={"text":"Revenue per dollar spent"}, gauge={"axis":{"range":[0,max(2.0, roas*1.25)]}, "bar":{"color":"#2563eb"}, "steps":[{"range":[0,1],"color":"#fee2e2"},{"range":[1,max(2.0,roas*1.25)],"color":"#dcfce7"}], "threshold":{"line":{"color":"#e11d48","width":3},"thickness":.8,"value":1}}))
+        gauge.update_layout(**plot_layout, height=345)
+        st.plotly_chart(gauge, width="stretch", config={"displayModeBar": False})
+    st.markdown('<div class="section-head">At-a-glance efficiency</div>', unsafe_allow_html=True)
+    e1, e2, e3, e4, e5 = st.columns(5)
+    e1.metric("Conversions", f"{conversions:,.0f}")
+    e2.metric("Click-through rate", f"{ctr:.2f}%", help="Clicks divided by ad displays.")
+    e3.metric("Conversion rate", f"{cvr:.2f}%", help="Conversions divided by clicks.")
+    e4.metric("Cost per conversion", f"${cpa:,.2f}", help="Advertising spend divided by conversions.")
+    e5.metric("Profit margin", f"{margin:.1f}%", help="Profit after advertising spend divided by revenue.")
+    st.markdown('<div class="section-head">Conversion journey</div><div class="section-note">How many people moved from seeing an ad to clicking and converting.</div>', unsafe_allow_html=True)
+    funnel = go.Figure(go.Funnel(
+        y=["Ad displays", "Clicks", "Conversions"],
+        x=[displays_total, clicks_total, conversions],
+        textinfo="value+percent initial",
+        marker={"color": ["#bfdbfe", "#60a5fa", "#2563eb"]}
+    ))
+    funnel.update_layout(**plot_layout, height=285, xaxis_title="Count", showlegend=False)
+    st.plotly_chart(funnel, width="stretch", config={"displayModeBar": False})
+    st.caption("Profit shown here subtracts advertising spend only; it does not include product, staffing, or other business costs.")
 
-    with col_t4:
-        st.markdown("""
-        <div class="glass-card">
-            <div class="card-title">🏆 Campaign Benchmark Comparison</div>
-            <div class="card-subtitle">Side-by-side benchmarking of Revenue, Media Spend & Net Operating Profit</div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        camp_bench = df.groupby('campaign_number').agg({
-            'revenue': 'sum',
-            'cost': 'sum',
-            'net_profit': 'sum'
-        }).reset_index()
-        camp_bench['roas'] = np.where(camp_bench['cost'] > 0, camp_bench['revenue'] / camp_bench['cost'], 0.0)
-        
-        fig_camp = go.Figure()
-        fig_camp.add_trace(go.Bar(
-            name="Revenue ($)",
-            x=camp_bench['campaign_number'],
-            y=camp_bench['revenue'],
-            marker_color='#3b82f6'
-        ))
-        fig_camp.add_trace(go.Bar(
-            name="Media Spend ($)",
-            x=camp_bench['campaign_number'],
-            y=camp_bench['cost'],
-            marker_color='#ef4444'
-        ))
-        fig_camp.add_trace(go.Bar(
-            name="Net Profit ($)",
-            x=camp_bench['campaign_number'],
-            y=camp_bench['net_profit'],
-            marker_color='#10b981'
-        ))
-        
-        fig_camp.update_layout(
-            barmode='group',
-            template="plotly_white",
-            height=340,
-            margin=dict(l=20, r=20, t=20, b=20),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            yaxis=dict(title="Amount ($)", tickprefix="$", showgrid=True, gridcolor="#f1f5f9"),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)'
-        )
-        st.plotly_chart(fig_camp, width='stretch')
+with channel_tab:
+    st.markdown('<div class="section-head">Understand what is driving performance</div><div class="section-note">Compare audience segments, creative formats, and publisher placements using outcomes that matter.</div>', unsafe_allow_html=True)
+    segment = df.groupby('user_engagement', as_index=False).agg(Revenue=('revenue','sum'), Spend=('cost','sum'), Clicks=('clicks','sum'), Conversions=('post_click_conversions','sum'))
+    segment['ROAS'] = np.where(segment['Spend'] > 0, segment['Revenue'] / segment['Spend'], 0.0)
+    segment['CVR'] = np.where(segment['Clicks'] > 0, segment['Conversions'] / segment['Clicks'] * 100, 0.0)
+    banner = df.groupby('banner', as_index=False).agg(Revenue=('revenue','sum'), Spend=('cost','sum'))
+    banner['ROAS'] = np.where(banner['Spend'] > 0, banner['Revenue'] / banner['Spend'], 0.0)
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Audience performance**")
+        fig = px.bar(segment.sort_values('ROAS'), x='ROAS', y='user_engagement', orientation='h', color='ROAS', color_continuous_scale=['#cbd5e1','#38bdf8','#2563eb'], hover_data={'Revenue':':$,.2f','Spend':':$,.2f','CVR':':.2f'})
+        fig.add_vline(x=1, line_dash="dash", line_color="#e11d48", annotation_text="Break-even")
+        fig.update_layout(**plot_layout, height=320, coloraxis_showscale=False, xaxis_title="Revenue per $1 spent", yaxis_title=None)
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    with c2:
+        st.markdown("**Creative formats by revenue**")
+        fig = px.bar(banner.sort_values('Revenue', ascending=False).head(8), x='banner', y='Revenue', color='ROAS', color_continuous_scale='Tealgrn', hover_data={'Spend':':$,.2f','ROAS':':.2f'})
+        fig.update_layout(**plot_layout, height=320, coloraxis_colorbar_title="ROAS", xaxis_title="Creative format", yaxis_title="Revenue ($)")
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    placements = df.groupby('placement', as_index=False).agg(Revenue=('revenue','sum'), Spend=('cost','sum'), Conversions=('post_click_conversions','sum'))
+    placements['ROAS'] = np.where(placements['Spend'] > 0, placements['Revenue'] / placements['Spend'], 0.0)
+    placements['Profit'] = placements['Revenue'] - placements['Spend']
+    placements = placements.sort_values('Revenue', ascending=False).head(10)
+    st.markdown("**Leading publisher placements**")
+    st.dataframe(placements[['placement','Revenue','Spend','Profit','ROAS','Conversions']].rename(columns={'placement':'Placement'}).style.format({'Revenue':'${:,.2f}','Spend':'${:,.2f}','Profit':'${:,.2f}','ROAS':'${:.2f}','Conversions':'{:,.0f}'}), hide_index=True, width="stretch")
 
-# =============================================================================
-# TAB 2: PLACEMENT & CREATIVE INTELLIGENCE
-# =============================================================================
-with tab2:
-    col_p1, col_p2 = st.columns([7, 5])
-    
-    with col_p1:
-        st.markdown("""
-        <div class="glass-card">
-            <div class="card-title">🌐 Placement Efficiency Matrix (Spend vs. Revenue vs. ROAS)</div>
-            <div class="card-subtitle">Bubble size reflects Total Clicks; Color reflects ROAS. Dashed line represents 1.0x Break-Even</div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        place_agg = df.groupby(['placement', 'banner']).agg({
-            'cost': 'sum',
-            'revenue': 'sum',
-            'clicks': 'sum',
-            'post_click_conversions': 'sum'
-        }).reset_index()
-        place_agg['roas'] = np.where(place_agg['cost'] > 0, place_agg['revenue'] / place_agg['cost'], 0.0)
-        place_agg['cvr'] = np.where(place_agg['clicks'] > 0, (place_agg['post_click_conversions'] / place_agg['clicks']) * 100, 0.0)
-        
-        fig_bubble = px.scatter(
-            place_agg,
-            x='cost',
-            y='revenue',
-            size='clicks',
-            color='roas',
-            hover_name='placement',
-            hover_data={
-                'banner': True,
-                'cost': ':.2f',
-                'revenue': ':.2f',
-                'roas': ':.2f',
-                'clicks': ':,',
-                'cvr': ':.2f%'
-            },
-            color_continuous_scale='Viridis',
-            labels={'cost': 'Media Spend ($)', 'revenue': 'Revenue Generated ($)', 'roas': 'ROAS Multiplier'}
-        )
-        
-        # Add 1.0x Break-even line
-        max_val = max(float(place_agg['cost'].max()), float(place_agg['revenue'].max())) * 1.08
-        fig_bubble.add_shape(
-            type="line", line=dict(dash="dash", color="#94a3b8", width=1.5),
-            x0=0, y0=0, x1=max_val, y1=max_val
-        )
-        fig_bubble.add_annotation(
-            x=max_val*0.75, y=max_val*0.75, text="1.0x Break-Even (ROAS = 1)", showarrow=False,
-            font=dict(size=11, color="#64748b")
-        )
-        
-        fig_bubble.update_layout(
-            template="plotly_white",
-            height=420,
-            margin=dict(l=20, r=20, t=20, b=20),
-            xaxis=dict(title="Media Spend ($)", tickprefix="$", showgrid=True, gridcolor="#f1f5f9"),
-            yaxis=dict(title="Revenue ($)", tickprefix="$", showgrid=True, gridcolor="#f1f5f9"),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)'
-        )
-        st.plotly_chart(fig_bubble, width='stretch')
+with campaign_tab:
+    st.markdown('<div class="section-head">Campaign scorecard</div><div class="section-note">Sort the portfolio by revenue, profit, or return to spot leaders and campaigns that need attention.</div>', unsafe_allow_html=True)
+    metric_choice = st.radio("Rank campaigns by", ["ROAS", "Revenue", "Profit"], horizontal=True, label_visibility="collapsed")
+    summary = df.groupby('campaign_number', as_index=False).agg(Revenue=('revenue','sum'), Spend=('cost','sum'), Conversions=('post_click_conversions','sum'))
+    summary['Profit'] = summary['Revenue'] - summary['Spend']
+    summary['ROAS'] = np.where(summary['Spend'] > 0, summary['Revenue'] / summary['Spend'], 0.0)
+    summary['Cost per conversion'] = np.where(summary['Conversions'] > 0, summary['Spend'] / summary['Conversions'], 0.0)
+    summary = summary.sort_values(metric_choice, ascending=False)
+    c1, c2 = st.columns([1.25, 1])
+    with c1:
+        fig = px.bar(summary, x='campaign_number', y=metric_choice, color=metric_choice, color_continuous_scale='Blues', text_auto='.2f', hover_data=['Revenue','Spend','Profit','Conversions'])
+        if metric_choice == 'ROAS':
+            fig.add_hline(y=1, line_dash='dash', line_color='#e11d48', annotation_text='Media break-even')
+        fig.update_layout(**plot_layout, height=350, coloraxis_showscale=False, xaxis_title='Campaign', yaxis_title=metric_choice)
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    with c2:
+        leader = summary.iloc[0]
+        st.markdown(f'<div class="insight"><strong>Top campaign by {metric_choice.lower()}:</strong> {leader["campaign_number"]}<br><br>Revenue <b>${leader["Revenue"]:,.2f}</b><br>Spend <b>${leader["Spend"]:,.2f}</b><br>Profit after ad spend <b>${leader["Profit"]:,.2f}</b><br>ROAS <b>${leader["ROAS"]:.2f}</b></div>', unsafe_allow_html=True)
+    display = summary.rename(columns={'campaign_number':'Campaign','Revenue':'Revenue','Spend':'Ad spend','Profit':'Profit','ROAS':'ROAS'})
+    st.dataframe(display[['Campaign','Revenue','Ad spend','Profit','ROAS','Conversions','Cost per conversion']].style.format({'Revenue':'${:,.2f}','Ad spend':'${:,.2f}','Profit':'${:,.2f}','ROAS':'${:.2f}','Conversions':'{:,.0f}','Cost per conversion':'${:,.2f}'}), hide_index=True, width="stretch")
+    st.download_button("Download campaign scorecard", display.to_csv(index=False).encode('utf-8'), "campaign_scorecard.csv", "text/csv")
 
-    with col_p2:
-        st.markdown("""
-        <div class="glass-card">
-            <div class="card-title">📐 Creative Dimension (Banner Size) Share</div>
-            <div class="card-subtitle">Revenue contribution and visual format distribution</div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        banner_agg = df.groupby('banner').agg({
-            'revenue': 'sum',
-            'cost': 'sum',
-            'clicks': 'sum',
-            'post_click_conversions': 'sum'
-        }).reset_index().sort_values('revenue', ascending=False)
-        
-        fig_banner = px.pie(
-            banner_agg,
-            names='banner',
-            values='revenue',
-            hole=0.45,
-            color_discrete_sequence=px.colors.qualitative.Prism
-        )
-        fig_banner.update_traces(
-            textposition='inside',
-            textinfo='percent+label',
-            marker=dict(line=dict(color='#ffffff', width=2))
-        )
-        fig_banner.update_layout(
-            template="plotly_white",
-            height=420,
-            margin=dict(l=20, r=20, t=20, b=20),
-            legend=dict(orientation="h", yanchor="bottom", y=-0.2, xanchor="center", x=0.5),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)'
-        )
-        st.plotly_chart(fig_banner, width='stretch')
-
-    # Row 2: User Engagement Impact & Placement Top 10 Table
-    col_p3, col_p4 = st.columns(2)
-    
-    with col_p3:
-        st.markdown("""
-        <div class="glass-card">
-            <div class="card-title">👥 Audience Engagement Tier Efficiency</div>
-            <div class="card-subtitle">Conversion Rate (CVR) and Cost Per Acquisition (CPA) by engagement level</div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        eng_agg = df.groupby('user_engagement').agg({
-            'clicks': 'sum',
-            'cost': 'sum',
-            'revenue': 'sum',
-            'post_click_conversions': 'sum'
-        }).reset_index()
-        
-        eng_agg['cvr'] = np.where(eng_agg['clicks'] > 0, (eng_agg['post_click_conversions'] / eng_agg['clicks']) * 100, 0.0)
-        eng_agg['cpa'] = np.where(eng_agg['post_click_conversions'] > 0, eng_agg['cost'] / eng_agg['post_click_conversions'], 0.0)
-        eng_agg['roas'] = np.where(eng_agg['cost'] > 0, eng_agg['revenue'] / eng_agg['cost'], 0.0)
-        
-        fig_eng = go.Figure()
-        fig_eng.add_trace(go.Bar(
-            x=eng_agg['user_engagement'],
-            y=eng_agg['cvr'],
-            name="Conversion Rate (%)",
-            marker_color="#6366f1",
-            text=eng_agg['cvr'].apply(lambda x: f"{x:.2f}%"),
-            textposition='auto'
-        ))
-        fig_eng.add_trace(go.Scatter(
-            x=eng_agg['user_engagement'],
-            y=eng_agg['cpa'],
-            name="CPA ($)",
-            yaxis="y2",
-            mode="lines+markers",
-            line=dict(color="#ef4444", width=3),
-            marker=dict(size=8, color="#dc2626")
-        ))
-        
-        fig_eng.update_layout(
-            template="plotly_white",
-            height=340,
-            margin=dict(l=20, r=20, t=20, b=20),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            yaxis=dict(title="CVR (%)", ticksuffix="%", showgrid=True, gridcolor="#f1f5f9"),
-            yaxis2=dict(title="CPA ($)", overlaying="y", side="right", tickprefix="$", showgrid=False),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)'
-        )
-        st.plotly_chart(fig_eng, width='stretch')
-
-    with col_p4:
-        st.markdown("""
-        <div class="glass-card">
-            <div class="card-title">🏆 Top 10 High-Revenue Publisher Placements</div>
-            <div class="card-subtitle">Highest grossing inventory slots with financial unit economics</div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        top10_places = df.groupby('placement').agg({
-            'displays': 'sum',
-            'clicks': 'sum',
-            'cost': 'sum',
-            'revenue': 'sum',
-            'post_click_conversions': 'sum'
-        }).reset_index()
-        
-        top10_places['roas'] = np.where(top10_places['cost'] > 0, top10_places['revenue'] / top10_places['cost'], 0.0)
-        top10_places['cvr'] = np.where(top10_places['clicks'] > 0, (top10_places['post_click_conversions'] / top10_places['clicks']) * 100, 0.0)
-        top10_places = top10_places.sort_values('revenue', ascending=False).head(10)
-        
-        st.dataframe(
-            top10_places.style.format({
-                'displays': '{:,.0f}',
-                'clicks': '{:,.0f}',
-                'cost': '${:,.2f}',
-                'revenue': '${:,.2f}',
-                'post_click_conversions': '{:,.0f}',
-                'roas': '{:.2f}x',
-                'cvr': '{:.2f}%'
-            }).background_gradient(subset=['revenue'], cmap='Blues')
-              .background_gradient(subset=['roas'], cmap='YlGn'),
-            width='stretch',
-            height=280
-        )
-
-# =============================================================================
-# TAB 3: CAMPAIGN FINANCIAL LEDGER & UNIT ECONOMICS
-# =============================================================================
-with tab3:
-    st.markdown("""
-    <div class="glass-card">
-        <div class="card-title">💎 Executive Campaign Financial Ledger</div>
-        <div class="card-subtitle">Audited multi-dimensional unit economics ledger (all ratios computed from aggregated numerators and denominators)</div>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    # Financial aggregate table
-    ledger_df = df.groupby(['campaign_number', 'user_engagement']).agg({
-        'displays': 'sum',
-        'clicks': 'sum',
-        'cost': 'sum',
-        'revenue': 'sum',
-        'post_click_conversions': 'sum',
-        'net_profit': 'sum'
-    }).reset_index()
-    
-    ledger_df['ctr'] = np.where(ledger_df['displays'] > 0, (ledger_df['clicks'] / ledger_df['displays']) * 100, 0.0)
-    ledger_df['cpc'] = np.where(ledger_df['clicks'] > 0, ledger_df['cost'] / ledger_df['clicks'], 0.0)
-    ledger_df['cvr'] = np.where(ledger_df['clicks'] > 0, (ledger_df['post_click_conversions'] / ledger_df['clicks']) * 100, 0.0)
-    ledger_df['cpa'] = np.where(ledger_df['post_click_conversions'] > 0, ledger_df['cost'] / ledger_df['post_click_conversions'], 0.0)
-    ledger_df['roas'] = np.where(ledger_df['cost'] > 0, ledger_df['revenue'] / ledger_df['cost'], 0.0)
-    ledger_df['roi'] = np.where(ledger_df['cost'] > 0, (ledger_df['net_profit'] / ledger_df['cost']) * 100, 0.0)
-    ledger_df['margin'] = np.where(ledger_df['revenue'] > 0, (ledger_df['net_profit'] / ledger_df['revenue']) * 100, 0.0)
-    
-    ledger_df = ledger_df.sort_values('revenue', ascending=False)
-    
-    st.dataframe(
-        ledger_df.style.format({
-            'displays': '{:,.0f}',
-            'clicks': '{:,.0f}',
-            'cost': '${:,.2f}',
-            'revenue': '${:,.2f}',
-            'net_profit': '${:,.2f}',
-            'post_click_conversions': '{:,.0f}',
-            'ctr': '{:.2f}%',
-            'cpc': '${:,.2f}',
-            'cvr': '{:.2f}%',
-            'cpa': '${:,.2f}',
-            'roas': '{:.2f}x',
-            'roi': '{:+.1f}%',
-            'margin': '{:.1f}%'
-        }).background_gradient(subset=['roas'], cmap='Greens')
-          .background_gradient(subset=['revenue'], cmap='Blues')
-          .background_gradient(subset=['net_profit'], cmap='YlGn'),
-        width='stretch',
-        height=380
-    )
-    
-    # Export capability
-    csv_data = ledger_df.to_csv(index=False).encode('utf-8')
-    st.download_button(
-        label="📥 Download Audited Financial Ledger (CSV)",
-        data=csv_data,
-        file_name="digital_marketing_financial_ledger.csv",
-        mime="text/csv",
-        help="Export multi-dimensional financial unit economics table as CSV"
-    )
-
-# =============================================================================
-# TAB 4: MACHINE LEARNING FORECAST & WHAT-IF SIMULATOR
-# =============================================================================
-with tab4:
-    st.markdown("""
-    <div class="glass-card">
-        <div class="card-title">🤖 Machine Learning Revenue Forecast & What-If Simulator</div>
-        <div class="card-subtitle">Evaluate campaign configurations and forecast expected revenue using the trained regression pipeline</div>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    # Model Specification & Evaluation Overview Card
-    eval_csv_path = os.path.join(BASE_DIR, "outputs", "model_comparison.csv")
-    eval_df = None
-    if os.path.exists(eval_csv_path):
+with planner_tab:
+    st.markdown('<div class="section-head">Plan a campaign scenario</div><div class="section-note">Build a quick forecast from a campaign setup and a proposed daily spend.</div>', unsafe_allow_html=True)
+    st.info("Forecasts are directional planning estimates based on historical patterns. They are not guaranteed outcomes.")
+    a, b, c = st.columns(3)
+    plan_campaign = a.selectbox("Campaign", campaigns, key="plan_campaign")
+    plan_month = b.selectbox("Launch month", months, key="plan_month")
+    plan_budget = c.number_input("Planned daily spend ($)", min_value=1.0, value=30.0, step=5.0, key="plan_budget")
+    with st.expander("Refine campaign setup", expanded=False):
+        d, e, f, g = st.columns(4)
+        plan_day = d.number_input("Day of month", min_value=1, max_value=31, value=15, step=1, key="plan_day")
+        plan_engagement = e.selectbox("Audience segment", engagements, key="plan_engagement")
+        plan_banner = f.selectbox("Creative format", sorted(raw_df['banner'].dropna().unique().tolist()), key="plan_banner")
+        plan_placement = g.selectbox("Publisher placement", sorted(raw_df['placement'].dropna().unique().tolist()), key="plan_placement")
+    baseline = raw_df[(raw_df['campaign_number'] == plan_campaign) & (raw_df['user_engagement'] == plan_engagement) & (raw_df['banner'] == plan_banner) & (raw_df['placement'] == plan_placement)]
+    baseline_scope = "selected campaign, audience, creative, and placement"
+    if baseline.empty:
+        baseline = raw_df[(raw_df['campaign_number'] == plan_campaign) & (raw_df['user_engagement'] == plan_engagement)]
+        baseline_scope = "selected campaign and audience (no exact creative/placement match)"
+    if baseline.empty:
+        baseline = raw_df[raw_df['campaign_number'] == plan_campaign]
+        baseline_scope = "selected campaign (no exact audience match)"
+    positive_spend_history = baseline[baseline['cost'] > 0]
+    if not positive_spend_history.empty:
+        baseline = positive_spend_history
+    typical = baseline.median(numeric_only=True)
+    reference_spend = max(float(typical.get('cost', 0)), 0.01)
+    scale = plan_budget / reference_spend
+    if scale > 3 or scale < 0.33:
+        st.warning("This budget is far from the typical spend in the matching history. Treat the estimate as an extrapolation and use extra caution.")
+    displays = max(1, int(max(float(typical.get('displays', 1)), 1) * scale))
+    clicks = max(0, int(max(float(typical.get('clicks', 0)), 0) * scale))
+    conversions_plan = max(0, int(max(float(typical.get('post_click_conversions', 0)), 0) * scale))
+    payload = pd.DataFrame([{
+        'month': plan_month, 'day': plan_day, 'campaign_number': plan_campaign,
+        'user_engagement': plan_engagement, 'banner': plan_banner, 'placement': plan_placement,
+        'displays': displays, 'cost': plan_budget, 'clicks': clicks,
+        'post_click_conversions': conversions_plan,
+        'ctr': clicks / displays if displays else 0.0,
+        'cpc': plan_budget / clicks if clicks else 0.0
+    }])
+    forecast_source = "trained revenue model"
+    if model is not None:
         try:
-            eval_df = pd.read_csv(eval_csv_path)
+            predicted_revenue = max(0.0, float(model.predict(payload)[0]))
         except Exception:
-            pass
-            
-    with st.expander("ℹ️ Model Architecture, Validation Metrics & Leakage Safeguards", expanded=False):
-        c_m1, c_m2 = st.columns([1, 1])
-        with c_m1:
-            st.markdown(f"""
-            **Model Information:**
-            - **Active Architecture**: `{model_meta['name']}` ({model_meta['type']})
-            - **Prediction Target**: `revenue ($)`
-            - **Feature Count**: 12 leakage-free operational features
-            - **Categorical Encodings**: `month`, `campaign_number`, `user_engagement`, `banner`, `placement`
-            - **Numeric Encodings**: `day`, `displays`, `cost`, `clicks`, `post_click_conversions`, `ctr`, `cpc`
-            """)
-        with c_m2:
-            if eval_df is not None:
-                st.markdown("**Hold-out & Cross-Validation Benchmark:**")
-                st.dataframe(eval_df.style.format({'MAE': '{:.4f}', 'RMSE': '{:.4f}', 'R2': '{:.4f}', 'CV_R2': '{:.4f}'}), width='stretch')
-            else:
-                st.markdown("""
-                **Leakage Prevention Note:**
-                - `roi`, `roas`, `net_profit`, and `post_click_sales_amount` are strictly excluded from predictive features because they directly require the realized revenue target.
-                """)
-        st.caption("⚠️ **Technical Note:** Model projections represent statistical regression estimates based on historical campaign distributions. They do not constitute guaranteed causal outcomes.")
+            model = None
+    if model is None:
+        historic = baseline['revenue'].sum() / baseline['cost'].sum() if baseline['cost'].sum() > 0 else 0.0
+        predicted_revenue = plan_budget * historic
+        forecast_source = "historical return benchmark"
+    predicted_profit = predicted_revenue - plan_budget
+    predicted_roas = predicted_revenue / plan_budget if plan_budget else 0.0
+    f1, f2, f3, f4 = st.columns(4)
+    f1.metric("Estimated revenue", f"${predicted_revenue:,.2f}")
+    f2.metric("Profit after ad spend", f"${predicted_profit:,.2f}")
+    f3.metric("Estimated ROAS", f"${predicted_roas:.2f}")
+    f4.metric("Reference daily spend", f"${reference_spend:,.2f}")
+    st.caption(f"Estimate method: {forecast_source}. Traffic inputs use typical historical values from the {baseline_scope}; they are scaled with the proposed spend.")
+    st.markdown("**Scenario summary**")
+    st.dataframe(pd.DataFrame([{'Campaign':plan_campaign,'Month':plan_month,'Day':plan_day,'Audience':plan_engagement,'Creative':plan_banner,'Placement':plan_placement,'Daily spend':plan_budget,'Estimated revenue':predicted_revenue,'Estimated profit':predicted_profit,'ROAS':predicted_roas}]).style.format({'Daily spend':'${:,.2f}','Estimated revenue':'${:,.2f}','Estimated profit':'${:,.2f}','ROAS':'${:.2f}'}), hide_index=True, width="stretch")
 
-    col_sim1, col_sim2 = st.columns([5, 7])
-    
-    with col_sim1:
-        st.markdown("#### ⚙️ Campaign Configuration")
-        sim_month = st.selectbox("Target Deployment Month", ["April", "May", "June"])
-        sim_day = st.slider("Day of Month", 1, 31, 15)
-        sim_camp = st.selectbox("Campaign Number", sorted(list(raw_df['campaign_number'].unique())))
-        sim_eng = st.selectbox("Audience Engagement Tier", ["High", "Medium", "Low"])
-        sim_banner = st.selectbox("Creative Banner Dimension", sorted(list(raw_df['banner'].unique())))
-        sim_placement = st.selectbox("Publisher Placement Slot", sorted(list(raw_df['placement'].unique())))
-        
-        st.markdown("#### 📊 Operating Traffic & Budget Forecast")
-        sim_displays = st.number_input("Projected Impressions (Displays)", min_value=100, max_value=1000000, value=25000, step=1000)
-        sim_cost = st.number_input("Planned Budget Spend ($)", min_value=1.0, max_value=100000.0, value=30.00, step=5.0)
-        sim_clicks = st.number_input("Anticipated Clicks", min_value=1, max_value=100000, value=220, step=10)
-        sim_conv = st.number_input("Expected Conversions", min_value=0, max_value=10000, value=45, step=1)
-
-    with col_sim2:
-        st.markdown("#### 🎯 Scenario Forecast & Comparative Analysis")
-        
-        # Compute baseline comparison from historical segment
-        baseline_slice = raw_df[
-            (raw_df['campaign_number'] == sim_camp) &
-            (raw_df['user_engagement'] == sim_eng)
-        ]
-        if baseline_slice.empty:
-            baseline_slice = raw_df
-            
-        base_cost = baseline_slice['cost'].mean()
-        base_rev = baseline_slice['revenue'].mean()
-        base_profit = base_rev - base_cost
-        base_roas = base_rev / base_cost if base_cost > 0 else 0.0
-
-        # Construct ML Inference Payload
-        sim_ctr = (sim_clicks / sim_displays) if sim_displays > 0 else 0.0
-        sim_cpc = (sim_cost / sim_clicks) if sim_clicks > 0 else 0.0
-
-        sim_payload = pd.DataFrame([{
-            'month': sim_month,
-            'day': sim_day,
-            'campaign_number': sim_camp,
-            'user_engagement': sim_eng,
-            'banner': sim_banner,
-            'placement': sim_placement,
-            'displays': sim_displays,
-            'cost': sim_cost,
-            'clicks': sim_clicks,
-            'post_click_conversions': sim_conv,
-            'ctr': sim_ctr,
-            'cpc': sim_cpc,
-        }])
-        
-        # Predict using ML pipeline or explicit fallback
-        is_fallback = False
-        if ml_pipeline is not None:
+    with st.expander("Forecast method and model validation", expanded=False):
+        st.markdown("The planner starts from the median historical displays, clicks, and conversions in the closest available segment. It scales those traffic inputs to the proposed spend, then predicts revenue with the saved regression pipeline. If the pipeline cannot load, it applies the segment's historical revenue-to-spend ratio and labels that fallback above.")
+        benchmark_path = os.path.join(BASE_DIR, "outputs", "model_comparison.csv")
+        if os.path.exists(benchmark_path):
             try:
-                pred_revenue = float(ml_pipeline.predict(sim_payload)[0])
+                benchmark = pd.read_csv(benchmark_path)
+                st.markdown("**Saved model benchmark**")
+                st.dataframe(benchmark.rename(columns={'MAE':'Mean absolute error ($)','RMSE':'Root mean squared error ($)','R2':'Test R-squared','CV_R2':'Cross-validation R-squared'}).style.format({'Mean absolute error ($)':'${:.2f}','Root mean squared error ($)':'${:.2f}','Test R-squared':'{:.3f}','Cross-validation R-squared':'{:.3f}'}), hide_index=True, width="stretch")
+                st.caption("R-squared describes how closely model predictions matched held-out historical revenue. It does not prove that changing a budget will cause the forecasted result.")
             except Exception:
-                is_fallback = True
-                pred_revenue = float(sim_cost * 2.85 + (sim_conv * 12.4))
-        else:
-            is_fallback = True
-            pred_revenue = float(sim_cost * 2.85 + (sim_conv * 12.4))
-            
-        pred_profit = pred_revenue - sim_cost
-        pred_roas = pred_revenue / sim_cost if sim_cost > 0 else 0.0
-        pred_margin = (pred_profit / pred_revenue * 100) if pred_revenue > 0 else 0.0
-        
-        # Delta calculations
-        delta_rev = pred_revenue - base_rev
-        delta_rev_pct = (delta_rev / base_rev * 100) if base_rev > 0 else 0.0
-        delta_profit = pred_profit - base_profit
-        delta_roas = pred_roas - base_roas
+                st.caption("The saved benchmark file could not be read.")
 
-        if is_fallback:
-            st.markdown("""
-            <div class="fallback-banner">
-                ⚠️ <b>Heuristic Fallback Notice:</b> The serialized machine learning pipeline could not be executed for this payload.
-                Displaying a rule-based budget heuristic estimate.
-            </div>
-            """, unsafe_allow_html=True)
-
-        # Primary Forecast Card
-        st.markdown(f"""
-        <div style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); padding: 22px 24px; border-radius: 14px; color: white; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 18px; box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.3);">
-            <div style="font-size: 12px; font-weight: 700; color: #a5b4fc; text-transform: uppercase; letter-spacing: 1px;">Predicted Campaign Revenue</div>
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px;">
-                <div style="font-size: 36px; font-weight: 800; color: #ffffff;">${pred_revenue:,.2f}</div>
-                <div style="background: rgba(52, 211, 153, 0.2); border: 1px solid rgba(52, 211, 153, 0.4); color: #6ee7b7; padding: 4px 14px; border-radius: 9999px; font-weight: 700; font-size: 13.5px;">
-                    ROAS: {pred_roas:.2f}x
-                </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1);">
-                <div>
-                    <div style="color: #cbd5e1; font-size: 11px; text-transform: uppercase;">Predicted Profit</div>
-                    <div style="font-size: 17px; font-weight: 700; color: #34d399;">${pred_profit:,.2f}</div>
-                </div>
-                <div>
-                    <div style="color: #cbd5e1; font-size: 11px; text-transform: uppercase;">Profit Margin</div>
-                    <div style="font-size: 17px; font-weight: 700; color: #93c5fd;">{pred_margin:.1f}%</div>
-                </div>
-                <div>
-                    <div style="color: #cbd5e1; font-size: 11px; text-transform: uppercase;">Inference Engine</div>
-                    <div style="font-size: 13.5px; font-weight: 600; color: #fbcfe8;">{model_meta['name']}</div>
-                </div>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        # Side-by-Side Baseline vs Scenario Comparison Table
-        st.markdown("##### ⚖️ Baseline vs. Scenario Comparison")
-        comp_data = {
-            "Metric": ["Ad Spend ($)", "Gross Revenue ($)", "Net Profit ($)", "ROAS (Multiplier)", "Profit Margin (%)"],
-            "Historical Baseline": [f"${base_cost:,.2f}", f"${base_rev:,.2f}", f"${base_profit:,.2f}", f"{base_roas:.2f}x", f"{(base_profit/base_rev*100 if base_rev>0 else 0):.1f}%"],
-            "Simulated Scenario": [f"${sim_cost:,.2f}", f"${pred_revenue:,.2f}", f"${pred_profit:,.2f}", f"{pred_roas:.2f}x", f"{pred_margin:.1f}%"],
-            "Variance (Δ)": [
-                f"${sim_cost - base_cost:+,.2f}",
-                f"${delta_rev:+,.2f} ({delta_rev_pct:+.1f}%)",
-                f"${delta_profit:+,.2f}",
-                f"{delta_roas:+.2f}x",
-                f"{(pred_margin - (base_profit/base_rev*100 if base_rev>0 else 0)):+.1f}%"
-            ]
-        }
-        st.dataframe(pd.DataFrame(comp_data), hide_index=True, width='stretch')
-
-        # Budget Scaling Sensitivity Curve
-        st.markdown("##### 📈 Budget Scaling Sensitivity Curve")
-        budget_multipliers = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
-        curve_costs = [sim_cost * m for m in budget_multipliers]
-        curve_revs = []
-        
-        for c in curve_costs:
-            temp_p = sim_payload.copy()
-            scaled_displays = int(sim_displays * (c / sim_cost))
-            scaled_clicks = int(sim_clicks * (c / sim_cost))
-            scaled_conv = int(sim_conv * (c / sim_cost))
-            
-            temp_p['cost'] = c
-            temp_p['displays'] = scaled_displays
-            temp_p['clicks'] = scaled_clicks
-            temp_p['post_click_conversions'] = scaled_conv
-            temp_p['ctr'] = (scaled_clicks / scaled_displays) if scaled_displays > 0 else 0.0
-            temp_p['cpc'] = (c / scaled_clicks) if scaled_clicks > 0 else 0.0
-
-            if ml_pipeline is not None and not is_fallback:
-                try:
-                    r = float(ml_pipeline.predict(temp_p)[0])
-                except Exception:
-                    r = float(c * 2.85 + (scaled_conv * 12.4))
-            else:
-                r = float(c * 2.85 + (scaled_conv * 12.4))
-            curve_revs.append(r)
-            
-        fig_curve = go.Figure()
-        fig_curve.add_trace(go.Scatter(
-            x=curve_costs,
-            y=curve_revs,
-            mode='lines+markers',
-            name='Forecasted Revenue',
-            line=dict(color='#6366f1', width=3),
-            marker=dict(size=7, color='#4f46e5')
-        ))
-        fig_curve.add_trace(go.Scatter(
-            x=curve_costs,
-            y=curve_costs,
-            mode='lines',
-            name='1:1 Break-Even',
-            line=dict(color='#ef4444', dash='dash', width=1.5)
-        ))
-        
-        fig_curve.update_layout(
-            template="plotly_white",
-            height=260,
-            margin=dict(l=20, r=20, t=20, b=20),
-            xaxis=dict(title="Simulated Spend ($)", tickprefix="$", showgrid=True, gridcolor="#f1f5f9"),
-            yaxis=dict(title="Forecasted Revenue ($)", tickprefix="$", showgrid=True, gridcolor="#f1f5f9"),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)'
-        )
-        st.plotly_chart(fig_curve, width='stretch')
-
-# =============================================================================
-# TAB 5: STRATEGIC DIAGNOSTICS & CAMPAIGN QUERY ASSISTANT
-# =============================================================================
-with tab5:
-    st.markdown("""
-    <div class="glass-card">
-        <div class="card-title">💡 Strategic Campaign Diagnostics & Automated Insights</div>
-        <div class="card-subtitle">Evidence-based analytical synthesis computed dynamically from the current filtered dataset</div>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    # Calculate key diagnostics dynamically from current slice
-    camp_summary = df.groupby('campaign_number').agg({
-        'revenue': 'sum',
-        'cost': 'sum'
-    })
-    camp_summary['roas'] = np.where(camp_summary['cost'] > 0, camp_summary['revenue'] / camp_summary['cost'], 0.0)
-    camp_summary = camp_summary.sort_values('roas', ascending=False)
-    
-    best_camp_id = camp_summary.index[0]
-    best_camp_roas = camp_summary.loc[best_camp_id, 'roas']
-    best_camp_rev = camp_summary.loc[best_camp_id, 'revenue']
-    
-    worst_camp_id = camp_summary.index[-1]
-    worst_camp_roas = camp_summary.loc[worst_camp_id, 'roas']
-    worst_camp_cost = camp_summary.loc[worst_camp_id, 'cost']
-    
-    banner_summary = df.groupby('banner')['revenue'].sum().sort_values(ascending=False)
-    top_banner = banner_summary.index[0]
-    top_banner_rev = banner_summary.iloc[0]
-    
-    place_summary = df.groupby('placement').agg({'revenue': 'sum', 'cost': 'sum'})
-    place_summary['roas'] = np.where(place_summary['cost'] > 0, place_summary['revenue'] / place_summary['cost'], 0.0)
-    place_summary = place_summary.sort_values('revenue', ascending=False)
-    top_placement = place_summary.index[0]
-    top_placement_roas = place_summary.loc[top_placement, 'roas']
-    
-    col_i1, col_i2 = st.columns(2)
-    
-    with col_i1:
-        st.markdown(f"""
-        <div class="diagnostic-box" style="border-left-color: #10b981; background: #f0fdf4;">
-            <div class="diagnostic-title" style="color: #047857;">🏆 Top Observed ROAS Driver</div>
-            <p class="diagnostic-text">
-                In the selected data slice, <b>{best_camp_id.upper()}</b> achieves the highest aggregate ROAS of <b>{best_camp_roas:.2f}x</b> 
-                (generating ${best_camp_rev:,.2f} in revenue). Creative format <b>{top_banner}</b> accounts for the largest revenue share (${top_banner_rev:,.2f}).
-            </p>
-        </div>
-        
-        <div class="diagnostic-box" style="border-left-color: #f59e0b; background: #fffbeb;">
-            <div class="diagnostic-title" style="color: #b45309;">⚡ Publisher Placement Contribution</div>
-            <p class="diagnostic-text">
-                Publisher inventory slot <b>'{top_placement}'</b> represents the highest grossing placement in this view with an observed ROAS of <b>{top_placement_roas:.2f}x</b>.
-                Prioritizing inventory budget towards top-tier placements may support aggregate profit margins.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with col_i2:
-        st.markdown(f"""
-        <div class="diagnostic-box" style="border-left-color: #ef4444; background: #fef2f2;">
-            <div class="diagnostic-title" style="color: #b91c1c;">⚠️ Lower Efficiency Segment</div>
-            <p class="diagnostic-text">
-                <b>{worst_camp_id.upper()}</b> demonstrates an observed ROAS multiplier of <b>{worst_camp_roas:.2f}x</b> on ${worst_camp_cost:,.2f} in ad spend.
-                Recommendation: Audit creative CTR, refine audience targeting tiers, or test adjusted bid caps.
-            </p>
-        </div>
-        
-        <div class="diagnostic-box" style="border-left-color: #6366f1; background: #eef2ff;">
-            <div class="diagnostic-title" style="color: #4338ca;">👥 Audience Engagement Differentiation</div>
-            <p class="diagnostic-text">
-                High-engagement audience cohorts demonstrate higher conversion rates (CVR) relative to lower tiers.
-                Focusing budget on engaged cohorts typically improves portfolio CPA efficiency.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
-        
-    st.markdown("#### 💬 Rule-Based Campaign Query Assistant")
-    st.caption("Enter a query regarding portfolio metrics (ROAS, CPA, CPC, CTR, campaigns, placements) to receive dynamic insights based on your active filters.")
-    
-    user_query = st.text_input("Ask a question about current campaign performance:", placeholder="e.g., Which campaign has the highest ROAS? or What is the average CPA?")
-    
-    if user_query:
-        q = user_query.lower()
-        if 'cpa' in q or 'acquisition' in q:
-            reply = f"Current portfolio CPA is **${portfolio_cpa:.2f}** with total conversions of **{total_conv:,.0f}**. Top placement '{top_placement}' achieved an observed ROAS of **{top_placement_roas:.2f}x**."
-        elif 'roas' in q or 'return' in q:
-            reply = f"Portfolio ROAS stands at **{portfolio_roas:.2f}x** (Net ROI: **{portfolio_roi:+.1f}%**). Campaign **{best_camp_id}** leads with an observed ROAS of **{best_camp_roas:.2f}x**."
-        elif 'roi' in q:
-            reply = f"Portfolio Net ROI is **{portfolio_roi:+.1f}%** (ROAS: **{portfolio_roas:.2f}x**), reflecting a Net Operating Profit of **${net_profit:,.2f}** on **${total_cost:,.2f}** ad spend."
-        elif 'cpc' in q or 'click' in q:
-            reply = f"Average Cost Per Click (CPC) is **${portfolio_cpc:.2f}** across **{total_clicks:,.0f}** clicks, with an overall portfolio CTR of **{portfolio_ctr:.2f}%**."
-        elif 'campaign' in q:
-            reply = f"In the filtered dataset, **{best_camp_id}** is the top performer with **{best_camp_roas:.2f}x** ROAS, while **{worst_camp_id}** records an observed **{worst_camp_roas:.2f}x** ROAS."
-        elif 'banner' in q or 'creative' in q or 'size' in q:
-            reply = f"The top revenue-contributing creative dimension is **{top_banner}**, generating **${top_banner_rev:,.2f}** in total attributed revenue."
-        elif 'placement' in q:
-            reply = f"Top grossing publisher placement is **'{top_placement}'**, delivering an observed ROAS of **{top_placement_roas:.2f}x**."
-        else:
-            reply = f"Active dataset summary ({len(df):,} records): Total Revenue is **${total_rev:,.2f}**, Media Spend is **${total_cost:,.2f}**, Net Profit is **${net_profit:,.2f}**, and Portfolio ROAS is **{portfolio_roas:.2f}x**."
-            
-        st.info(f"💡 **Campaign Assistant:** {reply}")
-
-# -----------------------------------------------------------------------------
-# 9. DATA QUALITY & PIPELINE METADATA PANEL
-# -----------------------------------------------------------------------------
-with st.expander("📋 Data Quality, Completeness & Schema Audit", expanded=False):
-    col_dq1, col_dq2 = st.columns(2)
-    with col_dq1:
-        st.markdown(f"""
-        **Dataset Telemetry:**
-        - **Total Clean Records**: `{len(raw_df):,}`
-        - **Filtered Active Records**: `{len(df):,}` (`{(len(df)/len(raw_df)*100):.1f}%` of corpus)
-        - **Feature Columns**: `12 operational columns`
-        - **Missing / Null Values**: `0` (clean imputed state)
-        - **Time Horizon**: `April – June (Daily resolution)`
-        """)
-    with col_dq2:
-        st.markdown(f"""
-        **Pipeline & Machine Learning Status:**
-        - **Model Serialized**: `{'best_advertising_model.pkl' if ml_pipeline else 'Not Loaded'}`
-        - **Active Estimator**: `{model_meta['name']}`
-        - **Target Variable**: `revenue ($)`
-        - **Leakage Safeguard**: `ROI, ROAS, Net Profit, and sales proxies excluded from feature matrix`
-        """)
-
-# -----------------------------------------------------------------------------
-# 10. EXECUTIVE FOOTER
-# -----------------------------------------------------------------------------
-st.markdown("---")
-st.markdown(f"""
-<div style="display: flex; justify-content: space-between; align-items: center; color: #64748b; font-size: 12px; padding: 8px 0;">
-    <div>
-        <b>Digital Marketing Campaign Analysis & Revenue Intelligence</b> | Portfolio BI Suite
-    </div>
-    <div>
-        Lead Analyst: <b>Samaa Shaikh</b> | Verified Production Pipeline
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-#python -m streamlit run app.py
+st.divider()
+footer_left, footer_right = st.columns([3,1])
+footer_left.caption("Campaign Performance Intelligence | Historical analytics and planning estimates")
+footer_right.caption(f"{len(df):,} records in current view")
