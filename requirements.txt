@@ -1,11 +1,7 @@
-streamlit
+streamlit>=1.49
 pandas
 numpy
-plotly
-matplotlib
-seaborn
-scikit-learn
-xgboost
-lightgbm
-shap
+plotly>=5.18
 joblib
+scikit-learn>=1.2
+lightgbm
